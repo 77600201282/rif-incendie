@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIF Incendie – Prospection & Relevé</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap');
+:root{
+  --rouge:#C0392B;--rouge-fonce:#922B21;--gris-fonce:#1C1C1C;
+  --gris-moyen:#4A4A4A;--gris-clair:#F5F5F5;--bordure:#DDDDDD;
+  --or:#F39C12;--vert:#27AE60;--bleu:#2980B9;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Barlow',sans-serif;background:#E4E4E4;color:var(--gris-fonce);min-height:100vh;}
+#app{display:flex;min-height:100vh;}
+
+/* ===== SIDEBAR ===== */
+#sidebar{width:285px;min-width:285px;background:var(--gris-fonce);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;border-right:3px solid var(--rouge);}
+.sb-header{padding:15px 13px 11px;border-bottom:1px solid #2A2A2A;}
+.sb-logo{display:flex;align-items:center;gap:9px;margin-bottom:12px;}
+.sb-logo-icon{width:33px;height:33px;background:var(--rouge);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;}
+.sb-logo-text{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:700;color:white;letter-spacing:1px;}
+.sb-logo-sub{font-size:9px;color:#666;letter-spacing:1.5px;text-transform:uppercase;}
+.sb-label{font-size:9px;color:#555;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;font-family:'Barlow Condensed',sans-serif;}
+.sb-search-wrap{position:relative;margin-bottom:6px;}
+#searchInput{width:100%;padding:7px 9px 7px 29px;background:#222;border:1px solid #363636;border-radius:4px;color:white;font-family:'Barlow',sans-serif;font-size:12px;}
+#searchInput:focus{outline:none;border-color:var(--rouge);}
+#searchInput::placeholder{color:#484848;}
+.sb-search-icon{position:absolute;left:9px;top:50%;transform:translateY(-50%);font-size:11px;color:#484848;}
+#filterStatut{width:100%;padding:5px 22px 5px 8px;background:#222;border:1px solid #363636;border-radius:4px;color:#AAA;font-family:'Barlow',sans-serif;font-size:11px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23666'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 7px center;}
+#filterStatut:focus{outline:none;border-color:var(--rouge);}
+#fichesList{flex:1;overflow-y:auto;padding:6px;}
+#fichesList::-webkit-scrollbar{width:3px;}
+#fichesList::-webkit-scrollbar-thumb{background:#3A3A3A;border-radius:2px;}
+.fiche-card{background:#222;border:1px solid #2E2E2E;border-radius:5px;padding:8px 10px;margin-bottom:5px;cursor:pointer;transition:all .15s;border-left:3px solid transparent;}
+.fiche-card:hover{background:#2A2A2A;border-left-color:var(--rouge);}
+.fiche-card.active{background:#381818;border-left-color:var(--rouge);border-color:#4A2020;}
+.card-ref{font-size:9px;color:#555;letter-spacing:.8px;font-family:'Barlow Condensed',sans-serif;}
+.card-name{font-size:12px;font-weight:600;color:#DDD;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.card-meta{display:flex;justify-content:space-between;align-items:center;margin-top:3px;}
+.card-date{font-size:10px;color:#484848;}
+.card-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:10px;}
+.b-s1{background:#262626;color:#777;}.b-s2{background:#2E2600;color:#BF9000;}.b-s3{background:#002A18;color:#28A870;}.b-s4{background:#2E0000;color:#DD6060;}.b-s5{background:#001230;color:#4880CC;}
+.card-has-releve{font-size:9px;color:#E67E22;margin-top:2px;}
+.no-fiches{color:#3A3A3A;font-size:12px;text-align:center;padding:16px 8px;}
+.sb-count{font-size:10px;color:#484848;text-align:center;padding-bottom:3px;}
+.btn-new-sb{margin:7px 10px 9px;padding:8px;background:var(--rouge);color:white;border:none;border-radius:4px;font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;cursor:pointer;width:calc(100% - 20px);transition:background .15s;}
+.btn-new-sb:hover{background:var(--rouge-fonce);}
+
+/* ===== MAIN ===== */
+#main{flex:1;padding:16px;overflow-y:auto;}
+
+/* TABS */
+.tabs-wrap{max-width:900px;margin:0 auto 0;}
+.tabs{display:flex;gap:0;border-bottom:3px solid var(--rouge);margin-bottom:0;}
+.tab{padding:9px 22px;background:#D0D0D0;border:none;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.5px;cursor:pointer;color:#777;transition:all .15s;border-radius:5px 5px 0 0;margin-right:3px;}
+.tab:hover{background:#C8C8C8;color:#444;}
+.tab.active{background:white;color:var(--rouge);border-top:3px solid var(--rouge);border-left:1px solid #DDD;border-right:1px solid #DDD;margin-bottom:-3px;}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* TOOLBAR */
+.toolbar{display:flex;gap:8px;align-items:center;max-width:900px;margin:0 auto;padding:10px 0 12px;flex-wrap:wrap;}
+.toolbar-ref{font-family:'Barlow Condensed',sans-serif;font-size:14px;color:#999;letter-spacing:1px;flex:1;}
+.btn{padding:7px 14px;border:none;border-radius:4px;font-family:'Barlow',sans-serif;font-weight:600;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;transition:background .15s;}
+.btn-save{background:var(--vert);color:white;}.btn-save:hover{background:#1E8449;}
+.btn-del{background:white;color:var(--rouge);border:1px solid var(--rouge);}.btn-del:hover{background:#FEE2E2;}
+.btn-print{background:var(--rouge);color:white;}.btn-print:hover{background:var(--rouge-fonce);}
+.btn-releve{background:var(--bleu);color:white;}.btn-releve:hover{background:#1F6B9A;}
+
+/* FICHE CARD */
+.fiche{max-width:900px;margin:0 auto;background:white;border-radius:0 6px 6px 6px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.12);}
+.fiche-header{background:var(--gris-fonce);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--rouge);}
+.fh-left{display:flex;align-items:center;gap:10px;}
+.fh-icon{width:36px;height:36px;background:var(--rouge);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+.fh-logo{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:white;letter-spacing:1px;}
+.fh-sub{font-size:9px;color:#666;letter-spacing:2px;text-transform:uppercase;}
+.fh-right{text-align:right;}
+.fh-right h1{font-family:'Barlow Condensed',sans-serif;font-size:16px;color:white;font-weight:700;}
+.fh-right p{font-size:9px;color:#666;margin-top:2px;}
+.fh-ref{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--rouge);margin-top:3px;letter-spacing:.8px;}
+.statut-bar{background:var(--gris-clair);border-bottom:1px solid var(--bordure);padding:8px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.statut-label{font-size:10px;font-weight:600;color:var(--gris-moyen);text-transform:uppercase;letter-spacing:.5px;}
+.statut-select{padding:4px 22px 4px 8px;border-radius:20px;border:2px solid transparent;font-family:'Barlow',sans-serif;font-weight:600;font-size:11px;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23555'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;}
+.statut-select.s1{background-color:#EEE;color:#555;border-color:#CCC;}
+.statut-select.s2{background-color:#FFF3CD;color:#856404;border-color:#FBBF24;}
+.statut-select.s3{background-color:#D1FAE5;color:#065F46;border-color:#34D399;}
+.statut-select.s4{background-color:#FEE2E2;color:#991B1B;border-color:#F87171;}
+.statut-select.s5{background-color:#DBEAFE;color:#1E40AF;border-color:#60A5FA;}
+.date-wrap{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:10px;color:#888;}
+.date-wrap input[type=date]{border:1px solid var(--bordure);border-radius:4px;padding:3px 7px;font-family:'Barlow',sans-serif;font-size:11px;}
+.fbody{padding:18px 22px;}
+.section+.section{margin-top:16px;}
+.sec-title{font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--rouge);border-bottom:2px solid var(--rouge);padding-bottom:3px;margin-bottom:10px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;}
+.span-2{grid-column:span 2;}
+.field{display:flex;flex-direction:column;gap:3px;}
+.field label{font-size:10px;font-weight:600;color:var(--gris-moyen);text-transform:uppercase;letter-spacing:.5px;}
+.field input,.field select,.field textarea{border:1px solid var(--bordure);border-radius:4px;padding:6px 9px;font-family:'Barlow',sans-serif;font-size:13px;color:var(--gris-fonce);background:white;width:100%;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--rouge);}
+.field textarea{resize:vertical;min-height:50px;}
+.field select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23777'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;padding-right:24px;}
+.produits-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;}
+.produit-item{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--bordure);border-radius:4px;cursor:pointer;font-size:12px;font-weight:500;transition:all .15s;user-select:none;}
+.produit-item:hover{border-color:var(--rouge);background:#FFF5F5;}
+.produit-item.checked{border-color:var(--rouge);background:#FFF5F5;color:var(--rouge-fonce);font-weight:600;}
+.produit-item input[type=checkbox]{accent-color:var(--rouge);width:12px;height:12px;pointer-events:none;}
+.suivi-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;}
+.suivi-table th{background:var(--gris-fonce);color:white;padding:5px 7px;text-align:left;font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:10px;letter-spacing:.5px;text-transform:uppercase;}
+.suivi-table td{padding:4px 5px;border-bottom:1px solid var(--bordure);}
+.suivi-table td input,.suivi-table td select{border:none;background:transparent;font-family:'Barlow',sans-serif;font-size:12px;width:100%;color:var(--gris-fonce);padding:2px;}
+.suivi-table td input:focus,.suivi-table td select:focus{outline:1px solid var(--rouge);background:#FFF5F5;border-radius:2px;}
+.suivi-table tr:nth-child(even){background:#FAFAFA;}
+.add-row-btn{margin-top:5px;background:none;border:1px dashed var(--rouge);color:var(--rouge);font-family:'Barlow',sans-serif;font-size:12px;font-weight:600;padding:5px;border-radius:4px;cursor:pointer;width:100%;}
+.add-row-btn:hover{background:#FFF5F5;}
+.score-bar{display:flex;gap:4px;margin-top:5px;}
+.score-dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--bordure);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#AAA;transition:all .15s;}
+.score-dot:hover{border-color:var(--rouge);}
+.score-dot.active{background:var(--rouge);border-color:var(--rouge);color:white;}
+.note-box{background:#FFFBF0;border-left:4px solid var(--or);border-radius:0 4px 4px 0;padding:9px 11px;margin-top:5px;}
+.note-box textarea{width:100%;border:none;background:transparent;font-family:'Barlow',sans-serif;font-size:13px;color:var(--gris-fonce);resize:none;min-height:48px;}
+.note-box textarea:focus{outline:none;}
+.fiche-footer{background:var(--gris-fonce);padding:7px 22px;display:flex;align-items:center;justify-content:space-between;}
+.fiche-footer span{font-size:10px;color:#666;}
+.footer-ref{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:#CCC;letter-spacing:1px;}
+
+/* ===== RELEVÉ TERRAIN ===== */
+.releve-wrap{max-width:900px;margin:0 auto;background:white;border-radius:0 6px 6px 6px;box-shadow:0 4px 20px rgba(0,0,0,.12);overflow:hidden;}
+.releve-header{background:var(--gris-fonce);padding:16px 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--bleu);}
+.rh-left{display:flex;align-items:center;gap:10px;}
+.rh-icon{width:36px;height:36px;background:var(--bleu);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:17px;}
+.rh-title{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:white;}
+.rh-sub{font-size:9px;color:#666;letter-spacing:2px;text-transform:uppercase;}
+.rh-right{text-align:right;}
+.rh-right h2{font-family:'Barlow Condensed',sans-serif;font-size:16px;color:white;}
+.rh-ref{font-family:'Barlow Condensed',sans-serif;font-size:11px;color:var(--bleu);margin-top:3px;letter-spacing:.8px;}
+.releve-syndic-bar{background:#F0F4F8;border-bottom:1px solid var(--bordure);padding:7px 22px;font-size:12px;color:var(--gris-moyen);}
+.releve-syndic-bar strong{color:var(--gris-fonce);}
+.releve-body{padding:18px 22px;}
+
+/* BÂTIMENT BLOCK */
+.batiment-block{border:1px solid var(--bordure);border-radius:6px;margin-bottom:16px;overflow:hidden;}
+.batiment-header{background:#F8F8F8;padding:10px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bordure);}
+.bat-label{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--bleu);letter-spacing:.5px;flex:1;}
+.bat-name-input{border:none;background:transparent;font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--bleu);width:160px;padding:0;}
+.bat-name-input:focus{outline:none;border-bottom:1px dashed var(--bleu);}
+.btn-del-bat{background:none;border:none;color:#CCC;cursor:pointer;font-size:14px;padding:2px 6px;border-radius:3px;}
+.btn-del-bat:hover{background:#FEE2E2;color:var(--rouge);}
+.btn-add-niveau{background:none;border:1px dashed var(--bleu);color:var(--bleu);font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;padding:5px 10px;border-radius:4px;cursor:pointer;margin:10px 14px;}
+.btn-add-niveau:hover{background:#EEF4FF;}
+.bat-totals{padding:8px 14px;background:#F0F4F8;border-top:1px solid var(--bordure);font-size:11px;color:var(--gris-moyen);display:flex;flex-wrap:wrap;gap:8px;}
+.bat-total-item{display:flex;align-items:center;gap:4px;}
+.bat-total-item strong{color:var(--gris-fonce);}
+
+/* NIVEAU ROW */
+.niveau-block{border-top:1px solid #EEEEEE;}
+.niveau-header{padding:7px 14px;background:#FCFCFC;display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;}
+.niveau-header:hover{background:#F5F5F5;}
+.niveau-arrow{font-size:10px;color:#AAA;transition:transform .2s;flex-shrink:0;}
+.niveau-arrow.open{transform:rotate(90deg);}
+.niveau-label{font-size:12px;font-weight:600;color:var(--gris-fonce);flex:1;}
+.niveau-select{border:1px solid var(--bordure);border-radius:4px;padding:3px 20px 3px 6px;font-family:'Barlow',sans-serif;font-size:12px;color:var(--gris-fonce);background:white;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23777'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;}
+.niveau-select:focus{outline:none;border-color:var(--bleu);}
+.niveau-custom-input{border:1px solid var(--bordure);border-radius:4px;padding:3px 7px;font-family:'Barlow',sans-serif;font-size:12px;width:110px;}
+.niveau-custom-input:focus{outline:none;border-color:var(--bleu);}
+.btn-del-niveau{background:none;border:none;color:#CCC;cursor:pointer;font-size:13px;padding:2px 5px;border-radius:3px;}
+.btn-del-niveau:hover{color:var(--rouge);background:#FEE2E2;}
+.niveau-summary{font-size:10px;color:#AAA;margin-left:6px;white-space:nowrap;}
+
+/* EQUIP GRID */
+.equip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:#E8E8E8;padding:0;border-top:1px solid #EEEEEE;}
+.equip-cell{background:white;padding:8px 10px;display:flex;flex-direction:column;gap:3px;}
+.equip-name{font-size:11px;font-weight:600;color:var(--gris-moyen);display:flex;align-items:center;gap:5px;}
+.equip-icon{font-size:14px;}
+.equip-row{display:flex;align-items:center;gap:5px;margin-top:2px;}
+.equip-row label{font-size:10px;color:#AAA;width:56px;flex-shrink:0;}
+.equip-qty{border:1px solid var(--bordure);border-radius:3px;padding:3px 5px;font-family:'Barlow',sans-serif;font-size:12px;font-weight:600;width:52px;text-align:center;}
+.equip-qty:focus{outline:none;border-color:var(--bleu);}
+.equip-etat{border:1px solid var(--bordure);border-radius:3px;padding:3px 16px 3px 5px;font-family:'Barlow',sans-serif;font-size:11px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 4px center;width:100%;}
+.equip-etat:focus{outline:none;border-color:var(--bleu);}
+.equip-note{border:1px solid var(--bordure);border-radius:3px;padding:3px 5px;font-family:'Barlow',sans-serif;font-size:11px;width:100%;color:var(--gris-fonce);}
+.equip-note:focus{outline:none;border-color:var(--bleu);}
+.equip-cell.off{background:#FAFAFA;opacity:.5;}
+
+/* RECAP TABLE */
+.recap-wrap{margin-top:20px;}
+.recap-title{font-family:'Barlow Condensed',sans-serif;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--bleu);border-bottom:2px solid var(--bleu);padding-bottom:4px;margin-bottom:12px;}
+.recap-table{width:100%;border-collapse:collapse;font-size:12px;}
+.recap-table th{background:var(--gris-fonce);color:white;padding:6px 10px;text-align:left;font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:.5px;text-transform:uppercase;}
+.recap-table td{padding:5px 10px;border-bottom:1px solid var(--bordure);}
+.recap-table tr:nth-child(even) td{background:#F8F8F8;}
+.recap-table .total-row td{background:#F0F4F8;font-weight:700;color:var(--bleu);}
+.recap-num{font-weight:700;color:var(--gris-fonce);}
+.tag-warn{background:#FFF3CD;color:#856404;font-size:10px;padding:2px 6px;border-radius:10px;}
+.tag-ok{background:#D1FAE5;color:#065F46;font-size:10px;padding:2px 6px;border-radius:10px;}
+.tag-ko{background:#FEE2E2;color:#991B1B;font-size:10px;padding:2px 6px;border-radius:10px;}
+
+/* RELEVE ACTIONS BAR */
+.releve-actions{padding:12px 22px;background:#F8F8F8;border-top:1px solid var(--bordure);display:flex;gap:9px;flex-wrap:wrap;}
+
+/* EMPTY */
+#emptyState{max-width:900px;margin:60px auto;text-align:center;color:#AAA;}
+#emptyState .es-icon{font-size:44px;margin-bottom:10px;}
+#emptyState h2{font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:700;margin-bottom:5px;color:#999;}
+#emptyState p{font-size:13px;color:#888;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--vert);color:white;padding:10px 16px;border-radius:6px;font-weight:600;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;}
+.toast.show{opacity:1;}
+.toast.err{background:var(--rouge);}
+
+/* PRINT */
+@media print{
+  #sidebar{display:none!important;}
+  #main{padding:0;}
+  .toolbar{display:none!important;}
+  .tabs-wrap .tabs{display:none!important;}
+  .fiche{box-shadow:none;border-radius:0;}
+  .releve-wrap{box-shadow:none;border-radius:0;}
+  .field input,.field select,.field textarea,.suivi-table td input,.suivi-table td select,.note-box textarea{border:none!important;background:transparent!important;}
+  .add-row-btn,.btn-add-niveau,.btn-del-bat,.btn-del-niveau,.releve-actions{display:none!important;}
+  #emptyState{display:none;}
+  .tab-panel{display:block!important;}
+}
+@media(max-width:700px){
+  #app{flex-direction:column;}
+  #sidebar{width:100%;min-width:unset;height:auto;position:static;}
+  #fichesList{max-height:160px;}
+  .grid-2,.grid-3{grid-template-columns:1fr;}
+  .span-2{grid-column:span 1;}
+  .produits-grid{grid-template-columns:1fr 1fr;}
+  .equip-grid{grid-template-columns:repeat(2,1fr);}
+  .pipeline-cols{flex-direction:column!important;}
+}
+
+/* ===== PIPELINE DASHBOARD ===== */
+#pipelineWrap{max-width:1100px;margin:0 auto;}
+.pipeline-header{background:var(--gris-fonce);border-radius:6px 6px 0 0;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid var(--or);}
+.pipeline-header h2{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:white;letter-spacing:.5px;}
+.pipeline-header p{font-size:11px;color:#777;margin-top:2px;}
+.pipeline-stats{display:flex;gap:10px;flex-wrap:wrap;}
+.stat-pill{padding:5px 12px;border-radius:20px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;}
+
+/* ÉTAPES */
+.pipeline-steps{display:flex;gap:0;overflow-x:auto;padding-bottom:2px;background:white;}
+.pipeline-step-tab{flex:1;min-width:110px;padding:10px 8px;text-align:center;cursor:pointer;border-bottom:3px solid transparent;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:.5px;color:#AAA;transition:all .15s;white-space:nowrap;border-right:1px solid #EEE;background:white;}
+.pipeline-step-tab:last-child{border-right:none;}
+.pipeline-step-tab:hover{background:#F8F8F8;color:#666;}
+.pipeline-step-tab.active{color:var(--gris-fonce);border-bottom-color:var(--rouge);}
+.pipeline-step-tab .step-count{display:inline-block;background:#EEE;color:#777;font-size:10px;padding:1px 6px;border-radius:10px;margin-left:4px;font-family:'Barlow',sans-serif;font-weight:600;}
+.pipeline-step-tab.active .step-count{background:var(--rouge);color:white;}
+
+/* KANBAN COLUMNS */
+.pipeline-cols{display:flex;gap:12px;padding:16px;background:#EEEEEE;min-height:400px;overflow-x:auto;}
+.kanban-col{flex:1;min-width:180px;background:#F5F5F5;border-radius:6px;overflow:hidden;display:flex;flex-direction:column;}
+.kanban-col-header{padding:9px 12px;font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;justify-content:space-between;}
+.kanban-col-header .col-count{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;}
+.kanban-cards{padding:8px;flex:1;overflow-y:auto;max-height:520px;display:flex;flex-direction:column;gap:6px;}
+.kanban-cards::-webkit-scrollbar{width:3px;}
+.kanban-cards::-webkit-scrollbar-thumb{background:#CCC;border-radius:2px;}
+
+/* KANBAN CARD */
+.kcard{background:white;border-radius:5px;padding:10px 11px;cursor:pointer;border:1px solid #E0E0E0;border-left:4px solid transparent;transition:all .15s;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+.kcard:hover{box-shadow:0 3px 10px rgba(0,0,0,.12);transform:translateY(-1px);}
+.kcard-ref{font-size:9px;color:#AAA;letter-spacing:.8px;font-family:'Barlow Condensed',sans-serif;}
+.kcard-name{font-size:13px;font-weight:600;color:var(--gris-fonce);margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kcard-ville{font-size:11px;color:#AAA;}
+.kcard-date{font-size:10px;color:#CCC;margin-top:4px;}
+.kcard-flags{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap;}
+.kcard-flag{font-size:9px;padding:2px 5px;border-radius:3px;font-weight:600;}
+.flag-releve{background:#EEF4FF;color:#2980B9;}
+.flag-devis{background:#D1FAE5;color:#065F46;}
+.flag-urgent{background:#FEE2E2;color:#991B1B;}
+
+/* ÉTAPE COULEURS */
+.step-c1{background:#2A2A2A;color:white;}  /* À contacter */
+.step-c2{background:#2E2600;color:#D4A017;} /* Contact pris */
+.step-c3{background:#003330;color:#30C090;} /* Relevé fait */
+.step-c4{background:#002040;color:#60A0E0;} /* Envoyé à Adeline */
+.step-c5{background:#1A0030;color:#C080FF;} /* Devis reçu */
+.step-c6{background:#002A00;color:#40D060;} /* Devis envoyé client */
+.step-c7{background:#003A10;color:#30FF70;} /* Signé ✅ */
+.step-c8{background:#300000;color:#FF6060;} /* Perdu ❌ */
+.cc1{background:#444;color:white;}
+.cc2{background:#856404;color:white;}
+.cc3{background:#0D9488;color:white;}
+.cc4{background:#2563EB;color:white;}
+.cc5{background:#7C3AED;color:white;}
+.cc6{background:#059669;color:white;}
+.cc7{background:#15803D;color:white;}
+.cc8{background:#DC2626;color:white;}
+
+/* DÉTAIL MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.modal-box{background:white;border-radius:8px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.3);}
+.modal-head{background:var(--gris-fonce);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--or);}
+.modal-head h3{font-family:'Barlow Condensed',sans-serif;font-size:17px;color:white;font-weight:700;}
+.modal-close{background:none;border:none;color:#AAA;font-size:20px;cursor:pointer;line-height:1;}
+.modal-close:hover{color:white;}
+.modal-body{padding:16px 18px;}
+.modal-section{margin-bottom:14px;}
+.modal-section-title{font-size:10px;font-weight:700;color:#AAA;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;}
+.modal-info-row{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;font-size:13px;}
+.modal-info-row .lbl{color:#AAA;width:100px;flex-shrink:0;font-size:11px;}
+.modal-info-row .val{color:var(--gris-fonce);font-weight:500;}
+
+/* PIPELINE ÉTAPE SELECTOR in modal */
+.step-selector{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px;}
+.step-btn{padding:8px 10px;border-radius:5px;border:2px solid transparent;font-family:'Barlow',sans-serif;font-size:11px;font-weight:600;cursor:pointer;text-align:left;transition:all .15s;display:flex;align-items:center;gap:6px;}
+.step-btn:hover{filter:brightness(1.1);}
+.step-btn.sel{border-color:white;box-shadow:0 0 0 2px var(--or);}
+.modal-actions{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--bordure);justify-content:flex-end;}
+
+/* PIPELINE GLOBAL VIEW */
+.pipe-btn-global{margin:8px 10px 0;padding:7px;background:#2A2A2A;color:#DDD;border:1px solid #3A3A3A;border-radius:4px;font-family:'Barlow',sans-serif;font-weight:600;font-size:12px;cursor:pointer;width:calc(100% - 20px);transition:background .15s;text-align:center;}
+.pipe-btn-global:hover{background:#333;color:white;}
+.pipe-btn-global.active-pipe{background:var(--or);color:var(--gris-fonce);border-color:var(--or);}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ========== SIDEBAR ========== -->
+<div id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">
+      <div class="sb-logo-icon">🔥</div>
+      <div>
+        <div class="sb-logo-text">RIF INCENDIE</div>
+        <div class="sb-logo-sub">Prospection · Relevé</div>
+      </div>
+    </div>
+    <div class="sb-label">Rechercher une fiche</div>
+    <div class="sb-search-wrap">
+      <span class="sb-search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Nom, ville, contact, réf..." oninput="renderList()">
+    </div>
+    <div style="margin-top:5px;">
+      <select id="filterStatut" onchange="renderList()">
+        <option value="">Tous les statuts</option>
+        <option value="s1">🔘 À contacter</option>
+        <option value="s2">🟡 En cours</option>
+        <option value="s3">🟢 Devis envoyé</option>
+        <option value="s4">🔴 Perdu</option>
+        <option value="s5">🔵 Client actif</option>
+      </select>
+    </div>
+  </div>
+  <div id="fichesList"></div>
+  <div class="sb-count" id="sbCount"></div>
+  <button class="pipe-btn-global" id="pipeBtn" onclick="showPipeline()">📊 Tableau de bord Pipeline</button>
+  <button class="btn-new-sb" onclick="newFiche()">+ Nouvelle fiche</button>
+</div>
+
+<!-- ========== MAIN ========== -->
+<div id="main">
+
+  <!-- EMPTY STATE -->
+  <div id="emptyState">
+    <div class="es-icon">🗂️</div>
+    <h2>Aucune fiche ouverte</h2>
+    <p>Créez une nouvelle fiche ou sélectionnez-en une dans la liste.</p>
+    <div style="margin-top:18px;"><button class="btn btn-releve" style="margin:0 auto;" onclick="showPipeline()">📊 Voir le tableau de bord Pipeline</button></div>
+  </div>
+
+  <!-- ===== PIPELINE DASHBOARD ===== -->
+  <div id="pipelineWrap" style="display:none">
+    <div class="pipeline-header">
+      <div>
+        <h2>📊 TABLEAU DE BORD PIPELINE</h2>
+        <p>Vue globale de toutes vos affaires en cours — RIF Incendie</p>
+      </div>
+      <div class="pipeline-stats" id="pipeStats"></div>
+    </div>
+    <!-- Kanban board -->
+    <div class="pipeline-cols" id="kanbanBoard"></div>
+  </div>
+
+  <!-- MODAL DÉTAIL AFFAIRE -->
+  <div class="modal-overlay" id="modalOverlay" style="display:none" onclick="if(event.target===this)closeModal()">
+    <div class="modal-box" id="modalBox">
+      <div class="modal-head">
+        <h3 id="modalTitle">—</h3>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-actions">
+        <button class="btn" style="background:#888;color:white;" onclick="closeModal()">Fermer</button>
+        <button class="btn btn-save" onclick="saveModalStep()">💾 Enregistrer l'étape</button>
+        <button class="btn btn-releve" onclick="goToFiche()">→ Ouvrir la fiche</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT (tabs + panels) -->
+  <div id="contentWrap" style="display:none">
+
+    <!-- TOOLBAR -->
+    <div class="toolbar">
+      <div class="toolbar-ref" id="toolbarRef"></div>
+      <button class="btn btn-releve" onclick="switchTab('releve')">📋 Relevé terrain</button>
+      <button class="btn btn-save" onclick="saveFiche()">💾 Sauvegarder</button>
+      <button class="btn btn-del" onclick="deleteFiche()">🗑</button>
+      <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs-wrap">
+      <div class="tabs">
+        <button class="tab active" id="tab-prospection" onclick="switchTab('prospection')">📁 Fiche Prospection</button>
+        <button class="tab" id="tab-releve" onclick="switchTab('releve')">📋 Relevé Terrain</button>
+      </div>
+
+      <!-- ===== TAB: PROSPECTION ===== -->
+      <div class="tab-panel active" id="panel-prospection">
+        <div class="fiche">
+          <div class="fiche-header">
+            <div class="fh-left">
+              <div class="fh-icon">🔥</div>
+              <div><div class="fh-logo">RIF INCENDIE</div><div class="fh-sub">Sécurité incendie</div></div>
+            </div>
+            <div class="fh-right">
+              <h1>FICHE DE PROSPECTION</h1>
+              <p>Segment : Syndics de copropriété</p>
+              <div class="fh-ref" id="ficheRefDisplay"></div>
+            </div>
+          </div>
+          <div class="statut-bar">
+            <span class="statut-label">Statut :</span>
+            <select class="statut-select s1" id="f_statut" onchange="this.className='statut-select '+this.value">
+              <option value="s1">🔘 À contacter</option><option value="s2">🟡 En cours</option>
+              <option value="s3">🟢 Devis envoyé</option><option value="s4">🔴 Perdu</option>
+              <option value="s5">🔵 Client actif</option>
+            </select>
+            <div class="date-wrap">
+              <label>Date :</label><input type="date" id="f_date">
+            </div>
+          </div>
+          <div class="fbody">
+            <div class="section">
+              <div class="sec-title">🏢 Identification du syndic</div>
+              <div class="grid-2">
+                <div class="field span-2"><label>Nom du cabinet / Syndic *</label><input type="text" id="f_nom" placeholder="Cabinet Dupont, Foncia, Nexity..."></div>
+                <div class="field"><label>Adresse</label><input type="text" id="f_adresse" placeholder="Rue, numéro"></div>
+                <div class="field"><label>Code postal / Ville</label><input type="text" id="f_ville" placeholder="75000 Paris"></div>
+                <div class="field"><label>Type de syndic</label>
+                  <select id="f_type_syndic"><option value="">-- Sélectionner --</option><option>Syndic professionnel indépendant</option><option>Syndic de réseau national (Foncia, Nexity…)</option><option>Syndic bénévole</option><option>Syndic coopératif</option></select>
+                </div>
+                <div class="field"><label>Nb copropriétés gérées</label>
+                  <select id="f_nb_copro"><option value="">-- Sélectionner --</option><option>Moins de 5</option><option>5 à 20</option><option>20 à 50</option><option>Plus de 50</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sec-title">👤 Contact principal</div>
+              <div class="grid-3">
+                <div class="field"><label>Civilité</label><select id="f_civilite"><option value="">--</option><option>M.</option><option>Mme</option></select></div>
+                <div class="field"><label>Prénom</label><input type="text" id="f_prenom" placeholder="Prénom"></div>
+                <div class="field"><label>Nom</label><input type="text" id="f_contact_nom" placeholder="NOM"></div>
+                <div class="field"><label>Fonction</label>
+                  <select id="f_fonction"><option value="">-- Sélectionner --</option><option>Gérant / Directeur</option><option>Gestionnaire de copropriété</option><option>Chargé(e) de mission technique</option><option>Assistant(e) de gestion</option><option>Autre</option></select>
+                </div>
+                <div class="field"><label>Téléphone</label><input type="tel" id="f_tel" placeholder="06 / 01 ..."></div>
+                <div class="field"><label>Email</label><input type="email" id="f_email" placeholder="contact@cabinet.fr"></div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sec-title">🛡️ Besoins identifiés</div>
+              <div class="grid-2">
+                <div class="field"><label>Prestation principale visée</label>
+                  <select id="f_prestation"><option value="">-- Sélectionner --</option><option>Vérification extincteurs</option><option>Désenfumage</option><option>Alarme incendie (SSI)</option><option>Portes coupe-feu</option><option>Colonne sèche / humide</option><option>Formation évacuation incendie</option><option>Audit sécurité incendie complet</option><option>Contrat de maintenance annuelle</option></select>
+                </div>
+                <div class="field"><label>Urgence / Priorité</label>
+                  <select id="f_urgence"><option value="">-- Sélectionner --</option><option>🔴 Urgente (inspection prochaine)</option><option>🟡 Dans les 3 mois</option><option>🟢 Planification annuelle</option><option>⚪ Pas encore défini</option></select>
+                </div>
+                <div class="field"><label>Fournisseur actuel</label>
+                  <select id="f_fournisseur"><option value="">-- Sélectionner --</option><option>Pas de prestataire en place</option><option>Prestataire inconnu</option><option>APAVE</option><option>Socotec</option><option>Bureau Veritas</option><option>Autre prestataire</option></select>
+                </div>
+                <div class="field"><label>Budget estimé HT</label>
+                  <select id="f_budget"><option value="">-- Sélectionner --</option><option>Moins de 500 €</option><option>500 € – 1 500 €</option><option>1 500 € – 5 000 €</option><option>Plus de 5 000 €</option><option>Non défini</option></select>
+                </div>
+              </div>
+              <div style="margin-top:10px;">
+                <label style="font-size:10px;font-weight:600;color:#4A4A4A;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px;">Produits / services à proposer</label>
+                <div class="produits-grid" id="produitsGrid">
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🧯 Extincteurs</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🚨 Alarme incendie</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 💨 Désenfumage</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🚪 Portes coupe-feu</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 💧 Colonne sèche</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🏢 Signalétique sécu</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 📋 Registre sécu</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🎓 Formation EPI</label>
+                  <label class="produit-item" onclick="toggleCheck(this)"><input type="checkbox"> 🔧 Contrat maintenance</label>
+                </div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sec-title">📅 Suivi des actions</div>
+              <table class="suivi-table">
+                <thead><tr>
+                  <th style="width:13%">Date</th><th style="width:20%">Action</th>
+                  <th style="width:16%">Canal</th><th style="width:34%">Résultat / Commentaire</th>
+                  <th style="width:17%">Prochaine étape</th>
+                </tr></thead>
+                <tbody id="suiviBody">
+                  <tr>
+                    <td><input type="date"></td>
+                    <td><select><option value="">--</option><option>1er contact</option><option>Rappel</option><option>Envoi devis</option><option>Relance devis</option><option>RDV terrain</option><option>Signature</option></select></td>
+                    <td><select><option value="">--</option><option>📞 Téléphone</option><option>✉️ Email</option><option>🚶 Visite terrain</option><option>📬 Courrier</option></select></td>
+                    <td><input type="text" placeholder="Notes..."></td>
+                    <td><select><option value="">--</option><option>Rappel</option><option>Envoyer devis</option><option>RDV à fixer</option><option>Relancer</option><option>Clôturé</option></select></td>
+                  </tr>
+                </tbody>
+              </table>
+              <button class="add-row-btn" onclick="addSuiviRow()">+ Ajouter une ligne</button>
+            </div>
+            <div class="section">
+              <div class="grid-2">
+                <div class="field"><label>Potentiel commercial (1→5)</label>
+                  <div class="score-bar" id="scoreBar">
+                    <div class="score-dot" onclick="setScore(1)">1</div><div class="score-dot" onclick="setScore(2)">2</div>
+                    <div class="score-dot" onclick="setScore(3)">3</div><div class="score-dot" onclick="setScore(4)">4</div>
+                    <div class="score-dot" onclick="setScore(5)">5</div>
+                  </div>
+                </div>
+                <div class="field"><label>Probabilité de closing</label>
+                  <select id="f_closing"><option value="">-- Sélectionner --</option><option>🔴 Faible (&lt;25%)</option><option>🟡 Moyenne (25–60%)</option><option>🟢 Élevée (&gt;60%)</option><option>✅ Quasi-certaine</option></select>
+                </div>
+              </div>
+            </div>
+            <div class="section">
+              <div class="sec-title">📝 Notes libres</div>
+              <div class="note-box"><textarea id="f_notes" placeholder="Informations complémentaires, objections, contexte..."></textarea></div>
+            </div>
+          </div>
+          <div class="fiche-footer">
+            <span>RIF Incendie — Commercial terrain</span>
+            <span class="footer-ref" id="footerRef"></span>
+          </div>
+        </div>
+      </div><!-- /panel-prospection -->
+
+      <!-- ===== TAB: RELEVÉ TERRAIN ===== -->
+      <div class="tab-panel" id="panel-releve">
+        <div class="releve-wrap">
+          <div class="releve-header">
+            <div class="rh-left">
+              <div class="rh-icon">📋</div>
+              <div><div class="rh-title">RELEVÉ TERRAIN</div><div class="rh-sub">Inventaire équipements incendie</div></div>
+            </div>
+            <div class="rh-right">
+              <h2 id="releve-syndic-name">—</h2>
+              <div class="rh-ref" id="releve-ref-display"></div>
+            </div>
+          </div>
+          <div class="releve-syndic-bar" id="releveSyndicBar">Syndic : <strong>—</strong></div>
+
+          <!-- Infos relevé -->
+          <div style="padding:12px 22px;background:#FAFAFA;border-bottom:1px solid var(--bordure);display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;">
+            <div class="field" style="flex:1;min-width:140px;">
+              <label>Date du relevé</label>
+              <input type="date" id="r_date">
+            </div>
+            <div class="field" style="flex:1;min-width:140px;">
+              <label>Technicien / Commercial</label>
+              <input type="text" id="r_technicien" placeholder="Votre nom">
+            </div>
+            <div class="field" style="flex:2;min-width:200px;">
+              <label>Adresse du site relevé</label>
+              <input type="text" id="r_adresse_site" placeholder="10 rue des Lilas, 93160 Noisy-le-Grand">
+            </div>
+            <div class="field" style="flex:1;min-width:120px;">
+              <label>Nb bâtiments</label>
+              <select id="r_nb_bat" onchange="updateNbBat(this.value)">
+                <option value="1">1 bâtiment</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="releve-body" id="releveBody"></div>
+
+          <!-- RECAP -->
+          <div style="padding:0 22px 18px;">
+            <div class="recap-wrap">
+              <div class="recap-title">📊 Récapitulatif global — tous bâtiments</div>
+              <table class="recap-table" id="recapTable">
+                <thead><tr>
+                  <th>Équipement</th><th>Total qté</th><th>À remplacer</th><th>Bon état</th><th>Hors service</th><th>Priorité</th>
+                </tr></thead>
+                <tbody id="recapBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="releve-actions">
+            <button class="btn btn-save" onclick="saveFiche()">💾 Sauvegarder le relevé</button>
+            <button class="btn btn-print" onclick="window.print()">🖨️ Imprimer le relevé</button>
+            <button class="btn" style="background:#888;color:white;" onclick="switchTab('prospection')">← Retour fiche</button>
+          </div>
+        </div>
+      </div><!-- /panel-releve -->
+
+    </div><!-- /tabs-wrap -->
+  </div><!-- /contentWrap -->
+
+</div><!-- /main -->
+</div><!-- /app -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+//  CONFIG ÉQUIPEMENTS
+// ============================================================
+const EQUIPEMENTS = [
+  { id:'ext',    icon:'🧯',  name:'Extincteurs',        unite:'u' },
+  { id:'baf',    icon:'🔴',  name:'Blocs autonomes (BAF/BAES)', unite:'u' },
+  { id:'desa',   icon:'💨',  name:'Désenfumage circulation', unite:'u' },
+  { id:'desap',  icon:'💨',  name:'Désenfumage parking', unite:'u' },
+  { id:'ria',    icon:'🚿',  name:'RIA (Robinets incendie)', unite:'u' },
+  { id:'colsec', icon:'💧',  name:'Colonne sèche',       unite:'u' },
+  { id:'pchf',   icon:'🚪',  name:'Portes coupe-feu',    unite:'u' },
+  { id:'dtsmo',  icon:'🚨',  name:'Détecteurs fumée',    unite:'u' },
+  { id:'ssi',    icon:'🔔',  name:'Centrale SSI / alarme', unite:'u' },
+  { id:'signa',  icon:'🪧',  name:'Signalétique évacuation', unite:'u' },
+  { id:'exut',   icon:'🔲',  name:'Exutoires de fumée',  unite:'u' },
+  { id:'autre',  icon:'🔧',  name:'Autre / divers',      unite:'u' },
+];
+
+const NIVEAUX_PRESETS = [
+  'Sous-sol 3','Sous-sol 2','Sous-sol 1 (SS1)',
+  'Rez-de-chaussée (RDC)','Entresol',
+  'Étage 1','Étage 2','Etage 3','Étage 4','Étage 5',
+  'Étage 6','Étage 7','Étage 8','Étage 9','Étage 10',
+  'Étage 11','Étage 12','Étage 13','Étage 14','Étage 15',
+  'Combles / Terrasse','Parking','Caves','Local technique','Autre (saisir)'
+];
+
+// ============================================================
+//  DB
+// ============================================================
+const DB='rif_fiches_v4';
+function loadAll(){try{return JSON.parse(localStorage.getItem(DB))||[];}catch(e){return[];}}
+function saveAll(a){localStorage.setItem(DB,JSON.stringify(a));}
+let fiches=loadAll();
+let currentId=null;
+let currentScore=0;
+let currentTab='prospection';
+
+// ============================================================
+//  REF GEN
+// ============================================================
+function pad2(n){return n<10?'0'+n:''+n;}
+function genRef(){
+  const d=new Date();
+  const ymd=d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate());
+  let max=0;
+  fiches.forEach(f=>{const m=f.ref&&f.ref.match(/(\d{4})$/);if(m&&+m[1]>max)max=+m[1];});
+  return 'RIF-SYN-'+ymd+'-'+(max+1).toString().padStart(4,'0');
+}
+
+// ============================================================
+//  SIDEBAR
+// ============================================================
+const BL={s1:'À contacter',s2:'En cours',s3:'Devis envoyé',s4:'Perdu',s5:'Client actif'};
+const BC={s1:'b-s1',s2:'b-s2',s3:'b-s3',s4:'b-s4',s5:'b-s5'};
+function renderList(){
+  const q=document.getElementById('searchInput').value.toLowerCase();
+  const sf=document.getElementById('filterStatut').value;
+  let list=[...fiches];
+  if(q) list=list.filter(f=>[f.ref,f.nom,f.ville,f.prenom,f.contact_nom,f.tel,f.email].join(' ').toLowerCase().includes(q));
+  if(sf) list=list.filter(f=>f.statut===sf);
+  list.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const el=document.getElementById('fichesList');
+  if(!list.length){el.innerHTML='<div class="no-fiches">Aucune fiche trouvée</div>';}
+  else{
+    el.innerHTML=list.map(f=>`
+      <div class="fiche-card${f.id===currentId?' active':''}" onclick="openFiche('${f.id}')">
+        <div class="card-ref">${f.ref}</div>
+        <div class="card-name">${f.nom||'<em style="color:#484848">Sans nom</em>'}</div>
+        <div class="card-meta">
+          <span class="card-date">${f.date?fmtDate(f.date):'—'}${f.ville?' · '+f.ville:''}</span>
+          <span class="card-badge ${BC[f.statut]||'b-s1'}">${BL[f.statut]||''}</span>
+        </div>
+        ${f.releve&&f.releve.batiments&&f.releve.batiments.length?'<div class="card-has-releve">📋 Relevé terrain enregistré</div>':''}
+      </div>`).join('');
+  }
+  const tot=fiches.length;
+  document.getElementById('sbCount').textContent=tot+' fiche'+(tot>1?'s':'')+' sauvegardée'+(tot>1?'s':'');
+}
+function fmtDate(iso){const[y,m,d]=iso.split('-');return d+'/'+m+'/'+y;}
+
+// ============================================================
+//  NEW FICHE
+// ============================================================
+function newFiche(){
+  hidePipeline();
+  const today=new Date().toISOString().split('T')[0];
+  const id='f'+Date.now();
+  const fiche={id,ref:genRef(),statut:'s1',date:today,
+    nom:'',adresse:'',ville:'',type_syndic:'',nb_copro:'',
+    civilite:'',prenom:'',contact_nom:'',fonction:'',tel:'',email:'',
+    prestation:'',urgence:'',fournisseur:'',budget:'',
+    produits:[],suivi:[[today,'','','','']],
+    score:0,closing:'',notes:'',
+    releve:{date:today,technicien:'',adresse_site:'',nb_bat:1,batiments:[makeDefaultBat('A')]}
+  };
+  fiches.unshift(fiche);
+  saveAll(fiches);
+  renderList();
+  openFiche(id);
+}
+
+// ============================================================
+//  OPEN FICHE
+// ============================================================
+function openFiche(id){
+  const f=fiches.find(x=>x.id===id);
+  if(!f) return;
+  currentId=id;
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('pipelineWrap').style.display='none';
+  document.getElementById('pipeBtn').classList.remove('active-pipe');
+  document.getElementById('contentWrap').style.display='block';
+  // fill prospection
+  sv('f_statut',f.statut);
+  document.getElementById('f_statut').className='statut-select '+(f.statut||'s1');
+  sv('f_date',f.date);sv('f_nom',f.nom);sv('f_adresse',f.adresse);sv('f_ville',f.ville);
+  sv('f_type_syndic',f.type_syndic);sv('f_nb_copro',f.nb_copro);
+  sv('f_civilite',f.civilite);sv('f_prenom',f.prenom);sv('f_contact_nom',f.contact_nom);
+  sv('f_fonction',f.fonction);sv('f_tel',f.tel);sv('f_email',f.email);
+  sv('f_prestation',f.prestation);sv('f_urgence',f.urgence);
+  sv('f_fournisseur',f.fournisseur);sv('f_budget',f.budget);
+  sv('f_closing',f.closing);sv('f_notes',f.notes);
+  document.querySelectorAll('.produit-item').forEach((item,i)=>{
+    const on=f.produits&&f.produits.includes(i);
+    item.classList.toggle('checked',on);item.querySelector('input').checked=on;
+  });
+  currentScore=f.score||0;
+  document.querySelectorAll('.score-dot').forEach((d,i)=>d.classList.toggle('active',i<currentScore));
+  const tbody=document.getElementById('suiviBody');tbody.innerHTML='';
+  const rows=f.suivi&&f.suivi.length?f.suivi:[['','','','','']];
+  rows.forEach(r=>{const tr=mkSuiviRow();const inp=tr.querySelectorAll('input');const sels=tr.querySelectorAll('select');if(inp[0])inp[0].value=r[0]||'';if(sels[0])sels[0].value=r[1]||'';if(sels[1])sels[1].value=r[2]||'';if(inp[1])inp[1].value=r[3]||'';if(sels[2])sels[2].value=r[4]||'';tbody.appendChild(tr);});
+  const ref=f.ref;
+  document.getElementById('ficheRefDisplay').textContent=ref;
+  document.getElementById('footerRef').textContent=ref;
+  document.getElementById('toolbarRef').textContent=ref;
+  // fill relevé
+  const rel=f.releve||{date:f.date,technicien:'',adresse_site:'',nb_bat:1,batiments:[makeDefaultBat('A')]};
+  sv('r_date',rel.date||f.date);
+  sv('r_technicien',rel.technicien||'');
+  sv('r_adresse_site',rel.adresse_site||'');
+  sv('r_nb_bat',String(rel.nb_bat||1));
+  document.getElementById('releve-syndic-name').textContent=f.nom||'—';
+  document.getElementById('releve-ref-display').textContent=ref;
+  document.getElementById('releveSyndicBar').innerHTML='Syndic : <strong>'+(f.nom||'—')+'</strong>'+(f.ville?' — '+f.ville:'');
+  renderBatiments(rel.batiments||[makeDefaultBat('A')]);
+  renderRecap();
+  renderList();
+}
+function sv(id,val){const el=document.getElementById(id);if(el)el.value=val||'';}
+function gv(id){const el=document.getElementById(id);return el?el.value:'';}
+
+// ============================================================
+//  SAVE
+// ============================================================
+function saveFiche(){
+  if(!currentId) return;
+  const idx=fiches.findIndex(x=>x.id===currentId);if(idx<0)return;
+  const f=fiches[idx];
+  f.statut=gv('f_statut');f.date=gv('f_date');
+  f.nom=gv('f_nom').trim();f.adresse=gv('f_adresse');f.ville=gv('f_ville');
+  f.type_syndic=gv('f_type_syndic');f.nb_copro=gv('f_nb_copro');
+  f.civilite=gv('f_civilite');f.prenom=gv('f_prenom');f.contact_nom=gv('f_contact_nom');
+  f.fonction=gv('f_fonction');f.tel=gv('f_tel');f.email=gv('f_email');
+  f.prestation=gv('f_prestation');f.urgence=gv('f_urgence');
+  f.fournisseur=gv('f_fournisseur');f.budget=gv('f_budget');
+  f.closing=gv('f_closing');f.notes=gv('f_notes');f.score=currentScore;
+  f.produits=[];
+  document.querySelectorAll('.produit-item').forEach((item,i)=>{if(item.classList.contains('checked'))f.produits.push(i);});
+  f.suivi=[];
+  document.querySelectorAll('#suiviBody tr').forEach(tr=>{const inp=tr.querySelectorAll('input');const sels=tr.querySelectorAll('select');f.suivi.push([inp[0]?.value||'',sels[0]?.value||'',sels[1]?.value||'',inp[1]?.value||'',sels[2]?.value||'']);});
+  // relevé
+  f.releve={
+    date:gv('r_date'),technicien:gv('r_technicien'),adresse_site:gv('r_adresse_site'),
+    nb_bat:parseInt(gv('r_nb_bat'))||1,
+    batiments:readBatiments()
+  };
+  saveAll(fiches);renderList();
+  showToast('💾 Sauvegardé — '+(f.nom||f.ref));
+}
+
+// ============================================================
+//  DELETE
+// ============================================================
+function deleteFiche(){
+  if(!currentId)return;
+  const f=fiches.find(x=>x.id===currentId);
+  if(!confirm('Supprimer la fiche '+f?.ref+' ?'))return;
+  fiches=fiches.filter(x=>x.id!==currentId);saveAll(fiches);
+  currentId=null;
+  document.getElementById('contentWrap').style.display='none';
+  document.getElementById('emptyState').style.display='block';
+  renderList();showToast('Fiche supprimée',true);
+}
+
+// ============================================================
+//  TABS
+// ============================================================
+function switchTab(tab){
+  currentTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  document.getElementById('panel-'+tab).classList.add('active');
+  if(tab==='releve') renderRecap();
+}
+
+// ============================================================
+//  RELEVÉ — BÂTIMENTS ENGINE
+// ============================================================
+const BAT_LETTERS=['A','B','C','D','E','F'];
+
+function makeDefaultBat(letter){
+  return {name:'Bâtiment '+letter, niveaux:[makeDefaultNiveau('Rez-de-chaussée (RDC)')]};
+}
+function makeDefaultNiveau(label){
+  const equips={};
+  EQUIPEMENTS.forEach(e=>{equips[e.id]={qty:'',etat:'',note:'',active:false};});
+  return {label, equips};
+}
+
+function updateNbBat(n){
+  n=parseInt(n);
+  const bats=readBatiments();
+  while(bats.length<n) bats.push(makeDefaultBat(BAT_LETTERS[bats.length]||String(bats.length+1)));
+  while(bats.length>n) bats.pop();
+  renderBatiments(bats);renderRecap();
+}
+
+function renderBatiments(bats){
+  const body=document.getElementById('releveBody');
+  body.innerHTML='';
+  bats.forEach((bat,bi)=>{
+    const div=document.createElement('div');
+    div.className='batiment-block';
+    div.dataset.bi=bi;
+    div.innerHTML=`
+      <div class="batiment-header">
+        <span class="bat-label">🏗️</span>
+        <input class="bat-name-input" value="${esc(bat.name)}" placeholder="Bâtiment A" onchange="onBatNameChange(${bi},this.value)">
+        <button class="btn btn-releve" style="padding:4px 10px;font-size:11px;" onclick="addNiveau(${bi})">+ Niveau</button>
+        <button class="btn-del-bat" onclick="delBat(${bi})" title="Supprimer ce bâtiment">✕</button>
+      </div>
+      <div class="niveaux-container" id="niveaux-${bi}"></div>
+      <button class="btn-add-niveau" onclick="addNiveau(${bi})">+ Ajouter un niveau</button>
+      <div class="bat-totals" id="bat-totals-${bi}"></div>
+    `;
+    body.appendChild(div);
+    bat.niveaux.forEach((niv,ni)=>renderNiveau(bi,ni,niv));
+    updateBatTotals(bi);
+  });
+}
+
+function renderNiveau(bi,ni,niv){
+  const container=document.getElementById('niveaux-'+bi);
+  const existing=document.getElementById('niveau-'+bi+'-'+ni);
+  if(existing) existing.remove();
+
+  const div=document.createElement('div');
+  div.className='niveau-block';
+  div.id='niveau-'+bi+'-'+ni;
+
+  // Determine if preset or custom
+  const isCustom=!NIVEAUX_PRESETS.includes(niv.label)&&niv.label!=='Autre (saisir)';
+  const selectVal=isCustom?'Autre (saisir)':niv.label;
+
+  const equipHtml=EQUIPEMENTS.map((e,ei)=>{
+    const eq=niv.equips[e.id]||{qty:'',etat:'',note:'',active:false};
+    return `
+    <div class="equip-cell${eq.active||eq.qty?'':' off'}" id="eq-${bi}-${ni}-${e.id}">
+      <div class="equip-name"><span class="equip-icon">${e.icon}</span>${e.name}</div>
+      <div class="equip-row">
+        <label>Quantité</label>
+        <input class="equip-qty" type="number" min="0" value="${eq.qty||''}" placeholder="0"
+          oninput="onEquipChange(${bi},${ni},'${e.id}',this.value,'qty')"
+          onfocus="activateEquip(${bi},${ni},'${e.id}')">
+      </div>
+      <div class="equip-row">
+        <label>État</label>
+        <select class="equip-etat" onchange="onEquipChange(${bi},${ni},'${e.id}',this.value,'etat')">
+          <option value="">—</option>
+          <option${eq.etat==='ok'?' selected':''}>ok</option>
+          <option${eq.etat==='à remplacer'?' selected':''}>à remplacer</option>
+          <option${eq.etat==='hors service'?' selected':''}>hors service</option>
+          <option${eq.etat==='à vérifier'?' selected':''}>à vérifier</option>
+        </select>
+      </div>
+      <div class="equip-row">
+        <label>Note</label>
+        <input class="equip-note" type="text" value="${esc(eq.note||'')}" placeholder="Observation..."
+          oninput="onEquipChange(${bi},${ni},'${e.id}',this.value,'note')">
+      </div>
+    </div>`;
+  }).join('');
+
+  const summary=getNiveauSummary(niv);
+
+  div.innerHTML=`
+    <div class="niveau-header" onclick="toggleNiveau(this)">
+      <span class="niveau-arrow">▶</span>
+      <span class="niveau-label" id="niv-label-${bi}-${ni}">${niv.label||'Niveau'}</span>
+      <select class="niveau-select" onclick="event.stopPropagation()" onchange="onNiveauSelect(${bi},${ni},this)">
+        ${NIVEAUX_PRESETS.map(p=>`<option${p===selectVal?' selected':''}>${p}</option>`).join('')}
+      </select>
+      <input type="text" class="niveau-custom-input" id="niv-custom-${bi}-${ni}"
+        style="display:${isCustom||selectVal==='Autre (saisir)'?'block':'none'}"
+        value="${isCustom?niv.label:''}" placeholder="Ex : Parking B1, Local vélo..."
+        onclick="event.stopPropagation()"
+        oninput="onNiveauCustom(${bi},${ni},this.value)">
+      <span class="niveau-summary" id="niv-summary-${bi}-${ni}">${summary}</span>
+      <button class="btn-del-niveau" onclick="event.stopPropagation();delNiveau(${bi},${ni})" title="Supprimer">✕</button>
+    </div>
+    <div class="equip-grid" id="equip-grid-${bi}-${ni}" style="display:none">
+      ${equipHtml}
+    </div>
+  `;
+  container.appendChild(div);
+}
+
+function toggleNiveau(header){
+  const arrow=header.querySelector('.niveau-arrow');
+  const grid=header.nextElementSibling;
+  const open=arrow.classList.toggle('open');
+  grid.style.display=open?'grid':'none';
+}
+
+function onNiveauSelect(bi,ni,sel){
+  const bats=readBatiments();
+  const isCustom=sel.value==='Autre (saisir)';
+  const inp=document.getElementById('niv-custom-'+bi+'-'+ni);
+  inp.style.display=isCustom?'block':'none';
+  if(!isCustom){
+    bats[bi].niveaux[ni].label=sel.value;
+    document.getElementById('niv-label-'+bi+'-'+ni).textContent=sel.value;
+  }
+  updateBatTotals(bi);renderRecap();
+}
+function onNiveauCustom(bi,ni,val){
+  const bats=readBatiments();
+  bats[bi].niveaux[ni].label=val||'Niveau';
+  document.getElementById('niv-label-'+bi+'-'+ni).textContent=val||'Niveau';
+}
+function onBatNameChange(bi,val){
+  const bats=readBatiments();
+  if(bats[bi]) bats[bi].name=val;
+}
+function onEquipChange(bi,ni,eid,val,field){
+  updateBatTotals(bi);renderRecap();
+  const cell=document.getElementById('eq-'+bi+'-'+ni+'-'+eid);
+  if(cell) cell.classList.toggle('off',!val);
+  updateNiveauSummary(bi,ni);
+}
+function activateEquip(bi,ni,eid){
+  const cell=document.getElementById('eq-'+bi+'-'+ni+'-'+eid);
+  if(cell) cell.classList.remove('off');
+}
+
+function getNiveauSummary(niv){
+  let total=0;
+  EQUIPEMENTS.forEach(e=>{const q=parseInt(niv.equips&&niv.equips[e.id]&&niv.equips[e.id].qty)||0;total+=q;});
+  return total?total+' équip.':'vide';
+}
+function updateNiveauSummary(bi,ni){
+  const niv=readNiveau(bi,ni);
+  const el=document.getElementById('niv-summary-'+bi+'-'+ni);
+  if(el) el.textContent=getNiveauSummary(niv);
+}
+
+function addNiveau(bi){
+  const bats=readBatiments();
+  const ni=bats[bi].niveaux.length;
+  bats[bi].niveaux.push(makeDefaultNiveau('Étage '+(ni)));
+  renderNiveau(bi,ni,bats[bi].niveaux[ni]);
+  // auto-open
+  const header=document.querySelector('#niveau-'+bi+'-'+ni+' .niveau-header');
+  if(header) toggleNiveau(header);
+}
+function delNiveau(bi,ni){
+  if(!confirm('Supprimer ce niveau ?')) return;
+  const bats=readBatiments();
+  bats[bi].niveaux.splice(ni,1);
+  renderBatiments(bats);renderRecap();
+}
+function delBat(bi){
+  if(!confirm('Supprimer ce bâtiment ?')) return;
+  const bats=readBatiments();
+  bats.splice(bi,1);
+  const nbBatSel=document.getElementById('r_nb_bat');
+  if(nbBatSel) nbBatSel.value=String(bats.length||1);
+  renderBatiments(bats);renderRecap();
+}
+
+// READ DOM → data
+function readBatiments(){
+  const bats=[];
+  document.querySelectorAll('.batiment-block').forEach((batEl,bi)=>{
+    const name=batEl.querySelector('.bat-name-input').value;
+    const niveaux=[];
+    batEl.querySelectorAll('.niveau-block').forEach((nivEl,ni)=>{
+      niveaux.push(readNiveau(bi,ni));
+    });
+    bats.push({name,niveaux});
+  });
+  return bats;
+}
+function readNiveau(bi,ni){
+  const label=document.getElementById('niv-label-'+bi+'-'+ni)?.textContent||'Niveau';
+  const equips={};
+  EQUIPEMENTS.forEach(e=>{
+    const cell=document.getElementById('eq-'+bi+'-'+ni+'-'+e.id);
+    if(!cell){equips[e.id]={qty:'',etat:'',note:'',active:false};return;}
+    const qty=cell.querySelector('.equip-qty')?.value||'';
+    const etat=cell.querySelector('.equip-etat')?.value||'';
+    const note=cell.querySelector('.equip-note')?.value||'';
+    equips[e.id]={qty,etat,note,active:!!(qty||etat||note)};
+  });
+  return{label,equips};
+}
+
+// BAT TOTALS
+function updateBatTotals(bi){
+  const totals={};
+  EQUIPEMENTS.forEach(e=>totals[e.id]=0);
+  const nivEls=document.querySelectorAll(`[id^="niveau-${bi}-"]`);
+  nivEls.forEach((nivEl,ni)=>{
+    EQUIPEMENTS.forEach(e=>{
+      const cell=document.getElementById('eq-'+bi+'-'+ni+'-'+e.id);
+      if(cell){const q=parseInt(cell.querySelector('.equip-qty')?.value)||0;totals[e.id]+=q;}
+    });
+  });
+  const el=document.getElementById('bat-totals-'+bi);
+  if(!el)return;
+  const items=EQUIPEMENTS.filter(e=>totals[e.id]>0).map(e=>`<span class="bat-total-item">${e.icon} <strong>${totals[e.id]}</strong> ${e.name}</span>`);
+  el.innerHTML=items.length?items.join(''):'<span style="color:#CCC;font-style:italic">Aucun équipement saisi</span>';
+}
+
+// RECAP GLOBAL
+function renderRecap(){
+  const totals={};
+  EQUIPEMENTS.forEach(e=>totals[e.id]={qty:0,aremplacer:0,ok:0,hs:0,averif:0});
+  document.querySelectorAll('.batiment-block').forEach((batEl,bi)=>{
+    batEl.querySelectorAll('.niveau-block').forEach((nivEl,ni)=>{
+      EQUIPEMENTS.forEach(e=>{
+        const cell=document.getElementById('eq-'+bi+'-'+ni+'-'+e.id);
+        if(!cell)return;
+        const q=parseInt(cell.querySelector('.equip-qty')?.value)||0;
+        const et=cell.querySelector('.equip-etat')?.value||'';
+        totals[e.id].qty+=q;
+        if(et==='à remplacer') totals[e.id].aremplacer+=q;
+        else if(et==='ok') totals[e.id].ok+=q;
+        else if(et==='hors service') totals[e.id].hs+=q;
+        else if(et==='à vérifier') totals[e.id].averif+=q;
+      });
+    });
+  });
+  const tbody=document.getElementById('recapBody');
+  if(!tbody)return;
+  let rows='';let grandTotal=0;
+  EQUIPEMENTS.forEach(e=>{
+    const t=totals[e.id];
+    if(t.qty===0)return;
+    grandTotal+=t.qty;
+    let priorite='';
+    if(t.hs>0) priorite='<span class="tag-ko">🔴 Urgente</span>';
+    else if(t.aremplacer>0) priorite='<span class="tag-warn">🟡 À planifier</span>';
+    else if(t.averif>0) priorite='<span class="tag-warn">🔍 À vérifier</span>';
+    else priorite='<span class="tag-ok">✅ OK</span>';
+    rows+=`<tr>
+      <td>${e.icon} ${e.name}</td>
+      <td class="recap-num">${t.qty}</td>
+      <td>${t.aremplacer||'—'}</td>
+      <td>${t.ok||'—'}</td>
+      <td>${t.hs||'—'}</td>
+      <td>${priorite}</td>
+    </tr>`;
+  });
+  if(!rows) rows='<tr><td colspan="6" style="text-align:center;color:#AAA;padding:12px;font-style:italic;">Aucun équipement saisi pour l\'instant</td></tr>';
+  else rows+=`<tr class="total-row"><td>TOTAL GÉNÉRAL</td><td>${grandTotal}</td><td></td><td></td><td></td><td></td></tr>`;
+  tbody.innerHTML=rows;
+}
+
+// ============================================================
+//  PROSPECTION HELPERS
+// ============================================================
+function toggleCheck(label){label.classList.toggle('checked');label.querySelector('input').checked=label.classList.contains('checked');}
+function setScore(n){currentScore=n;document.querySelectorAll('.score-dot').forEach((d,i)=>d.classList.toggle('active',i<n));}
+function mkSuiviRow(){
+  const tr=document.createElement('tr');
+  tr.innerHTML=`<td><input type="date"></td>
+    <td><select><option value="">--</option><option>1er contact</option><option>Rappel</option><option>Envoi devis</option><option>Relance devis</option><option>RDV terrain</option><option>Signature</option></select></td>
+    <td><select><option value="">--</option><option>📞 Téléphone</option><option>✉️ Email</option><option>🚶 Visite terrain</option><option>📬 Courrier</option></select></td>
+    <td><input type="text" placeholder="Notes..."></td>
+    <td><select><option value="">--</option><option>Rappel</option><option>Envoyer devis</option><option>RDV à fixer</option><option>Relancer</option><option>Clôturé</option></select></td>`;
+  return tr;
+}
+function addSuiviRow(){document.getElementById('suiviBody').appendChild(mkSuiviRow());}
+
+// ============================================================
+//  UTILS
+// ============================================================
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function showToast(msg,err){const t=document.getElementById('toast');t.textContent=msg;t.className='toast'+(err?' err':'')+' show';setTimeout(()=>t.className='toast',2800);}
+
+// ============================================================
+//  PIPELINE — ÉTAPES PROCESS RIF
+// ============================================================
+const PIPE_STEPS = [
+  { id:'p0', label:'À contacter',        icon:'📞', cls:'step-c1', hcls:'cc1' },
+  { id:'p1', label:'Contact pris',       icon:'✅', cls:'step-c2', hcls:'cc2' },
+  { id:'p2', label:'Relevé effectué',    icon:'📋', cls:'step-c3', hcls:'cc3' },
+  { id:'p3', label:'Envoyé à Adeline',   icon:'📤', cls:'step-c4', hcls:'cc4' },
+  { id:'p4', label:'Devis reçu d\'Adeline', icon:'📩', cls:'step-c5', hcls:'cc5' },
+  { id:'p5', label:'Devis envoyé client',icon:'📨', cls:'step-c6', hcls:'cc6' },
+  { id:'p6', label:'Signé ✅',           icon:'🎉', cls:'step-c7', hcls:'cc7' },
+  { id:'p7', label:'Perdu ❌',           icon:'❌', cls:'step-c8', hcls:'cc8' },
+];
+
+// Chaque fiche a un champ pipeline_step (défaut p0)
+function getPipeStep(f){ return f.pipeline_step || 'p0'; }
+
+let modalFicheId = null;
+
+// ============================================================
+//  SHOW PIPELINE
+// ============================================================
+function showPipeline(){
+  // Hide other panels
+  document.getElementById('emptyState').style.display='none';
+  document.getElementById('contentWrap').style.display='none';
+  document.getElementById('pipelineWrap').style.display='block';
+  document.getElementById('pipeBtn').classList.add('active-pipe');
+  currentId=null;
+  renderList();
+  renderKanban();
+}
+
+function hidePipeline(){
+  document.getElementById('pipelineWrap').style.display='none';
+  document.getElementById('pipeBtn').classList.remove('active-pipe');
+}
+
+// ============================================================
+//  RENDER KANBAN
+// ============================================================
+function renderKanban(){
+  const board = document.getElementById('kanbanBoard');
+  if(!board) return;
+
+  // Count per step
+  const counts={};
+  PIPE_STEPS.forEach(s=>counts[s.id]=0);
+  fiches.forEach(f=>{ const s=getPipeStep(f); if(counts[s]!==undefined) counts[s]++; });
+
+  // Stats bar
+  const statsEl=document.getElementById('pipeStats');
+  const total=fiches.length;
+  const signes=counts['p6']||0;
+  const perdus=counts['p7']||0;
+  const actifs=total-signes-perdus;
+  statsEl.innerHTML=`
+    <span class="stat-pill" style="background:#333;color:#DDD">${total} dossiers</span>
+    <span class="stat-pill" style="background:#15803D;color:white">${signes} signés</span>
+    <span class="stat-pill" style="background:#2563EB;color:white">${actifs} en cours</span>
+    <span class="stat-pill" style="background:#DC2626;color:white">${perdus} perdus</span>`;
+
+  // Build columns
+  board.innerHTML = PIPE_STEPS.map(step=>{
+    const cards = fiches.filter(f=>getPipeStep(f)===step.id);
+    const cardsHtml = cards.length ? cards.map(f=>`
+      <div class="kcard" style="border-left-color:${stepColor(step.id)}" onclick="openModal('${f.id}')">
+        <div class="kcard-ref">${f.ref||''}</div>
+        <div class="kcard-name">${f.nom||'Sans nom'}</div>
+        <div class="kcard-ville">${f.ville||''}</div>
+        <div class="kcard-flags">
+          ${f.releve&&f.releve.batiments&&f.releve.batiments.length?'<span class="kcard-flag flag-releve">📋 Relevé</span>':''}
+          ${f.pipeline_devis_ref?'<span class="kcard-flag flag-devis">📄 '+f.pipeline_devis_ref+'</span>':''}
+          ${f.pipeline_step==='p3'?'<span class="kcard-flag" style="background:#EEF4FF;color:#7C3AED">⏳ Adeline</span>':''}
+        </div>
+        <div class="kcard-date">${f.pipeline_step_date?fmtDate(f.pipeline_step_date):f.date?fmtDate(f.date):''}</div>
+      </div>`).join('')
+    : '<div style="color:#CCC;font-size:11px;text-align:center;padding:12px;font-style:italic">Aucun dossier</div>';
+
+    return `<div class="kanban-col">
+      <div class="kanban-col-header ${step.hcls}">
+        <span>${step.icon} ${step.label}</span>
+        <span class="col-count" style="background:rgba(255,255,255,.2);color:white">${counts[step.id]}</span>
+      </div>
+      <div class="kanban-cards">${cardsHtml}</div>
+    </div>`;
+  }).join('');
+}
+
+function stepColor(id){
+  const map={p0:'#555',p1:'#D4A017',p2:'#0D9488',p3:'#2563EB',p4:'#7C3AED',p5:'#059669',p6:'#15803D',p7:'#DC2626'};
+  return map[id]||'#AAA';
+}
+
+// ============================================================
+//  MODAL FICHE RAPIDE
+// ============================================================
+function openModal(id){
+  const f=fiches.find(x=>x.id===id);
+  if(!f) return;
+  modalFicheId=id;
+  document.getElementById('modalTitle').textContent=(f.nom||'Sans nom')+' — '+f.ref;
+
+  const step=getPipeStep(f);
+  const stepObj=PIPE_STEPS.find(s=>s.id===step)||PIPE_STEPS[0];
+
+  const stepBtns=PIPE_STEPS.map(s=>`
+    <button class="step-btn ${s.cls}${step===s.id?' sel':''}" onclick="selectModalStep('${s.id}',this)">
+      ${s.icon} ${s.label}
+    </button>`).join('');
+
+  document.getElementById('modalBody').innerHTML=`
+    <div class="modal-section">
+      <div class="modal-section-title">Informations</div>
+      <div class="modal-info-row"><span class="lbl">Cabinet</span><span class="val">${f.nom||'—'}</span></div>
+      <div class="modal-info-row"><span class="lbl">Ville</span><span class="val">${f.ville||'—'}</span></div>
+      <div class="modal-info-row"><span class="lbl">Téléphone</span><span class="val">${f.tel||'—'}</span></div>
+      <div class="modal-info-row"><span class="lbl">Contact</span><span class="val">${[f.civilite,f.prenom,f.contact_nom].filter(Boolean).join(' ')||'—'}</span></div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Étape actuelle : <strong>${stepObj.icon} ${stepObj.label}</strong></div>
+      <div class="step-selector" id="modalStepSelector">${stepBtns}</div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Référence devis Adeline</div>
+      <input type="text" id="modalDevisRef" value="${f.pipeline_devis_ref||''}" placeholder="Ex : DEV-2026-042"
+        style="border:1px solid var(--bordure);border-radius:4px;padding:7px 10px;font-family:'Barlow',sans-serif;font-size:13px;width:100%;">
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Note rapide</div>
+      <textarea id="modalNote" rows="3" placeholder="Dernier échange, blocage, info clé..."
+        style="border:1px solid var(--bordure);border-radius:4px;padding:7px 10px;font-family:'Barlow',sans-serif;font-size:13px;width:100%;resize:none;">${f.pipeline_note||''}</textarea>
+    </div>
+    <div class="modal-section" style="background:#F8F8F8;border-radius:5px;padding:10px 12px;font-size:12px;">
+      <div class="modal-section-title" style="margin-bottom:6px;">Historique des étapes</div>
+      ${renderPipeHistory(f)}
+    </div>`;
+
+  document.getElementById('modalOverlay').style.display='flex';
+}
+
+function renderPipeHistory(f){
+  const hist=f.pipeline_history||[];
+  if(!hist.length) return '<em style="color:#CCC">Aucun historique</em>';
+  return hist.slice().reverse().map(h=>{
+    const s=PIPE_STEPS.find(x=>x.id===h.step);
+    return `<div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:5px;">
+      <span style="font-size:10px;color:#AAA;white-space:nowrap;padding-top:1px;">${h.date}</span>
+      <span style="font-size:11px;font-weight:600;color:#555;">${s?s.icon+' '+s.label:h.step}</span>
+      ${h.note?`<span style="font-size:11px;color:#AAA;flex:1;">${esc(h.note)}</span>`:''}
+    </div>`;
+  }).join('');
+}
+
+let _selectedModalStep = null;
+function selectModalStep(stepId, btn){
+  _selectedModalStep = stepId;
+  document.querySelectorAll('#modalStepSelector .step-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+
+function saveModalStep(){
+  const f=fiches.find(x=>x.id===modalFicheId);
+  if(!f) return;
+  const newStep = _selectedModalStep || getPipeStep(f);
+  const note = document.getElementById('modalNote')?.value||'';
+  const devisRef = document.getElementById('modalDevisRef')?.value||'';
+  const today = new Date().toISOString().split('T')[0];
+
+  // Push history if step changed
+  if(newStep !== getPipeStep(f) || note){
+    if(!f.pipeline_history) f.pipeline_history=[];
+    f.pipeline_history.push({date:fmtDate(today), step:newStep, note});
+  }
+  f.pipeline_step = newStep;
+  f.pipeline_step_date = today;
+  f.pipeline_note = note;
+  f.pipeline_devis_ref = devisRef;
+
+  // Sync statut fiche
+  const statMap={p0:'s1',p1:'s2',p2:'s2',p3:'s2',p4:'s3',p5:'s3',p6:'s5',p7:'s4'};
+  f.statut = statMap[newStep]||'s1';
+
+  const idx=fiches.findIndex(x=>x.id===modalFicheId);
+  fiches[idx]=f;
+  saveAll(fiches);
+  renderKanban();
+  renderList();
+  showToast('✅ Étape mise à jour — '+(f.nom||f.ref));
+  closeModal();
+}
+
+function goToFiche(){
+  closeModal();
+  hidePipeline();
+  openFiche(modalFicheId);
+}
+
+function closeModal(){
+  document.getElementById('modalOverlay').style.display='none';
+  _selectedModalStep=null;
+  modalFicheId=null;
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+renderList();
+</script>
+</body>
+</html>
